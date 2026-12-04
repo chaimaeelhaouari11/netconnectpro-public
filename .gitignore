@@ -1,0 +1,37 @@
+# Local secrets
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.venv/
+venv/
+
+# Local databases
+*.db
+*.sqlite
+*.sqlite3
+
+# Node and builds
+node_modules/
+frontend/dist/
+frontend/build/
+
+# Logs and local diagnostics
+*.log
+lint_final*.txt
+lint_results.json
+ts_errors*.txt
+
+# Editor and operating system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

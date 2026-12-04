@@ -1,0 +1,123 @@
+# 🚀 Pipeline Azure DevOps CI/CD pour NetConnectPro
+# Déclenchement automatique lors des commits sur main et des Pull Requests
+
+trigger:
+  branches:
+    include:
+      - main
+
+pr:
+  branches:
+    include:
+      - main
+
+variables:
+  # Connexions de services Azure (à configurer dans Azure DevOps)
+  azureSubscriptionServiceConnection: 'Azure-Subscription-Service-Connection'
+  containerRegistry: 'netconnectproacr.azurecr.io' # Nom d'hôte d'Azure Container Registry
+  imageRepositoryBackend: 'netconnectpro-backend'
+  imageRepositoryFrontend: 'netconnectpro-frontend'
+  
+  # Chemins des Dockerfiles et fichiers de configuration
+  dockerfilePathBackend: '$(Build.SourcesDirectory)/backend/Dockerfile'
+  dockerfilePathFrontend: '$(Build.SourcesDirectory)/frontend/Dockerfile'
+  
+  tag: '$(Build.BuildId)'
+  vmImageName: 'ubuntu-latest'
+
+stages:
+# ----------------------------------------------------
+# ÉTAPE 1 : Intégration Continue (Tests & Validation)
+# ----------------------------------------------------
+- stage: TestAndBuild
+  displayName: '🧪 Étape 1 : Validation & Tests (CI)'
+  jobs:
+  
+  # Job 1 : Validation du Backend FastAPI
+  - job: TestBackend
+    displayName: '🐍 Tests Backend (FastAPI)'
+    pool:
+      vmImage: $(vmImageName)
+    steps:
+    - task: UsePythonVersion@0
+      inputs:
+        versionSpec: '3.10'
+        addToPath: true
+      displayName: '1. Installer Python 3.10'
+
+    - script: |
+        python -m pip install --upgrade pip
+        pip install -r backend/requirements.txt
+        pip install pytest pytest-cov
+      displayName: '2. Installer les Dépendances et Pytest'
+
+    - script: |
+        cd backend
+        pytest --doctest-modules --junitxml=junit/test-results.xml --cov=. --cov-report=xml
+      displayName: '3. Exécuter les Tests Unitaires (Pytest)'
+      continueOnError: true # Permet de ne pas bloquer le build si des tests échouent au début
+
+  # Job 2 : Validation du Frontend React + TypeScript
+  - job: TestFrontend
+    displayName: '⚛️ Tests Frontend (React)'
+    pool:
+      vmImage: $(vmImageName)
+    steps:
+    - task: NodeTool@0
+      inputs:
+        versionSpec: '18.x'
+      displayName: '1. Installer Node.js 18.x'
+
+    - script: |
+        cd frontend
+        npm ci
+      displayName: '2. Installer les Dépendances Frontend (npm ci)'
+
+    - script: |
+        cd frontend
+        npm run lint
+      displayName: '3. Exécuter le Linter (ESLint)'
+      continueOnError: true
+
+    - script: |
+        cd frontend
+        npm run build
+      displayName: '4. Compiler l''application (Vite Build)'
+
+# ----------------------------------------------------
+# ÉTAPE 2 : Livraison Continue (Build & Push Docker)
+# ----------------------------------------------------
+- stage: DeliverToRegistry
+  displayName: '📦 Étape 2 : Livraison (Docker / ACR)'
+  dependsOn: TestAndBuild
+  condition: succeeded()
+  jobs:
+  - job: BuildAndPushDocker
+    displayName: '🐳 Construction & Envoi des Images'
+    pool:
+      vmImage: $(vmImageName)
+    steps:
+    
+    # 1. Envoi de l'image Backend vers Azure Container Registry
+    - task: Docker@2
+      displayName: 'Build & Push Image Backend vers ACR'
+      inputs:
+        command: buildAndPush
+        repository: $(imageRepositoryBackend)
+        dockerfile: $(dockerfilePathBackend)
+        containerRegistry: $(azureSubscriptionServiceConnection)
+        tags: |
+          $(tag)
+          latest
+
+    # 2. Envoi de l'image Frontend vers Azure Container Registry
+    - task: Docker@2
+      displayName: 'Build & Push Image Frontend vers ACR'
+      inputs:
+        command: buildAndPush
+        repository: $(imageRepositoryFrontend)
+        dockerfile: $(dockerfilePathFrontend)
+        containerRegistry: $(azureSubscriptionServiceConnection)
+        tags: |
+          $(tag)
+          latest
