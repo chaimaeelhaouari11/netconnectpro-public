@@ -1,0 +1,21 @@
+fastapi
+uvicorn
+sqlalchemy
+pymysql
+cryptography
+python-jose[cryptography]
+passlib[bcrypt]
+python-multipart
+pydantic
+pydantic-settings
+python-dotenv
+pandas
+openpyxl
+jinja2
+# Avoid specific broken versions
+numpy
+mistralai
+email-validator
+requests
+pymysql
+sqlalchemy
