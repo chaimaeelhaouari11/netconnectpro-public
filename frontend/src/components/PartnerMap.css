@@ -1,0 +1,19 @@
+.partner-map-popup .leaflet-popup-content-wrapper {
+  background: var(--bg-card);
+  color: var(--text-main);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  border: 1px solid var(--border);
+}
+
+.partner-map-popup .leaflet-popup-tip {
+  background: var(--bg-card);
+}
+
+.partner-map-popup .leaflet-popup-content {
+  margin: 1rem;
+}
+
+.leaflet-container {
+  z-index: 1; /* Ensure map doesn't overlap standard modals with z-index 1000 */
+}
